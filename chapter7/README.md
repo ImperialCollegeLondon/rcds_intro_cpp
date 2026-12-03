@@ -66,6 +66,14 @@ int main() {
     cout << "sizeof(a) = " << sizeof(a) << " bytes" << endl;
     cout << "sizeof(b) = " << sizeof(b) << " bytes" << endl;
 
+    // Print the type of each variable
+    cout << "type of a: " << typeid(a).name() << endl; // A5_d  ->  double [5]
+    cout << "type of b: " << typeid(b).name() << endl; // Pd    ->  double*
+
+    // This answers the README question directly.
+    // a is an array of 5 doubles, so sizeof(a) = 5 × 8 = 40 bytes.
+    // b is a pointer to a double, so sizeof(b) is the size of a memory address, 8 bytes on 64-bit machines, however many elements new allocated.
+
     // Free heap memory
     delete[] b;
 
@@ -80,6 +88,10 @@ Your turn:
 * Try `n = 100000000`. Does the program still work? Try now a stack array of that size, `double c[100000000];`. What happens?
 * If we forget `delete[] b;`, the memory is never given back to the system. This is called a *memory leak*.
 
+With `g++` or `clang`, which is what you'll get on Mac, Linux and Codespaces, the names come out in a short coded form, called "mangled" names. Compiled and ran it to check:
+```bash
+./stack_heap | c++filt -t
+```
 ### Passing by value and by reference
 
 When a variable is passed to a function **by value**, the function receives a full copy. When it is passed **by reference** (`&`), the function works on the original, and no copy is made.
