@@ -1,14 +1,14 @@
-## Chapter 6 - Algebra, armadillo, real RCDS problems
+## Chapter 7 - Memory and classes
 
-- Real algebra: scalar product, matrix-vector product
-- Armadillo library
-- Real RCDS problems: Rectilinear movement, estimate Higgs mass, umerical integration.
+- Stack and heap memory. Passing by value and by reference.
+- Classes with constructors, destructors and private members.
+- Classes that manage their own memory.
 
-Before starting we suggest to create a folder for Chapter  6 where you can save all files that will be created for the exercise
+Before starting we suggest to create a folder for Chapter 7 where you can save all files that will be created for the exercise
 ```bash
 cd ~/           # Go the home directory
-mkdir Chapter6  # Create the directory Chapter6
-cd Chapter6     # Go inside Chapter6
+mkdir Chapter7  # Create the directory Chapter7
+cd Chapter7     # Go inside Chapter7
 ```
 Create a `makefile` with targets:
 - `all`: compile all programs in this folder.
@@ -36,439 +36,224 @@ while all programs will be eliminated by using the folloing one:
 $ make clean
 ```
 
-### Object Oriented Programming
+### Stack and heap
 
-Classes are one of the main things that separate C++ from C. Classes are ways for us to set up objects that have properties and functions which are particular to that type of object. That is why programming relying on classes and objects is commonly referred to as "Object Oriented Programming", or OOP.
-* Join the following syntax in a C++ file, and save it as `rectangles.cpp`
+In Chapter 5 we created arrays in two different ways. It is worth now understanding where in memory each of them lives.
+
+- **Stack**: variables declared normally, e.g. `double a[5];`. Their size must be known when compiling, and they are freed automatically when the function ends.
+- **Heap**: memory requested while the program runs with `new`, e.g. `double* b = new double[n];`. The size can be decided at run time, but **we** are responsible for freeing it with `delete[]`.
+
+* Join in the following syntax in a C++ file, and save it as `stack_heap.cpp`
 ```c++
 #include <iostream>
 using namespace std;
 
-class Rectangle {
+int main() {
+
+    // Stack array: size fixed at compile time
+    double a[5] = {1, 2, 3, 4, 5};
+
+    // Heap array: size decided at run time
+    int n;
+    cout << "Enter size of the array: ";
+    cin >> n;
+    double* b = new double[n];
+    for (int i = 0; i < n; i++) {
+        b[i] = 1.5 * i;
+    }
+
+    // Compare sizes
+    cout << "sizeof(a) = " << sizeof(a) << " bytes" << endl;
+    cout << "sizeof(b) = " << sizeof(b) << " bytes" << endl;
+
+    // Free heap memory
+    delete[] b;
+
+    return 0;
+
+}
+```
+* Compile and run!
+
+Your turn:
+* Why does `sizeof(b)` not depend on `n`? (Hint: what type is `b`?)
+* Try `n = 100000000`. Does the program still work? Try now a stack array of that size, `double c[100000000];`. What happens?
+* If we forget `delete[] b;`, the memory is never given back to the system. This is called a *memory leak*.
+
+### Passing by value and by reference
+
+When a variable is passed to a function **by value**, the function receives a full copy. When it is passed **by reference** (`&`), the function works on the original, and no copy is made.
+For large objects this makes a real difference.
+
+* Join in the following syntax in a C++ file, and save it as `value_reference.cpp`
+```c++
+#include <iostream>
+#include <vector>
+#include <chrono>
+using namespace std;
+using namespace std::chrono;
+
+// Pass by value: the whole vector is copied
+double sum_by_value(vector<double> v) {
+    double sum = 0.0;
+    for (int i = 0; i < v.size(); i++) {
+        sum += v[i];
+    }
+    return sum;
+}
+
+// Pass by reference: no copy, const means the function cannot modify v
+double sum_by_reference(const vector<double>& v) {
+    double sum = 0.0;
+    for (int i = 0; i < v.size(); i++) {
+        sum += v[i];
+    }
+    return sum;
+}
+
+// Main function
+int main() {
+
+    // Large vector with 10 million elements equal to 1
+    vector<double> big(10000000, 1.0);
+
+    // Time both versions
+    auto t1 = high_resolution_clock::now();
+    double s1 = sum_by_value(big);
+    auto t2 = high_resolution_clock::now();
+    double s2 = sum_by_reference(big);
+    auto t3 = high_resolution_clock::now();
+
+    // Print results
+    cout << "By value:     " << s1 << " in " << duration_cast<milliseconds>(t2 - t1).count() << " ms" << endl;
+    cout << "By reference: " << s2 << " in " << duration_cast<milliseconds>(t3 - t2).count() << " ms" << endl;
+
+    return 0;
+
+}
+```
+* Compile and run!
+
+Your turn:
+* Remove `const` from `sum_by_reference` and add the line `v[0] = 100;` inside it. Print `big[0]` in the `main` after the call. What happened?
+* Put `const` back. What does the compiler say now?
+
+### Constructors and destructors
+
+In Chapter 6 we created the class `Rectangle` and set its dimensions with `set_dimensions()`.
+A **constructor** is a special method with the same name as the class, called automatically when an object is created.
+A **destructor**, written with `~` in front of the class name, is called automatically when the object is destroyed, for instance when the function where it was created ends.
+
+We can also make members **private**, so they can only be accessed through the methods of the class.
+
+* Join in the following syntax in a C++ file, and save it as `data_array.cpp`
+```c++
+#include <iostream>
+using namespace std;
+
+class DataArray {
+
+   private:
+      // Number of elements
+      int n;
+      // Pointer to the memory on the heap
+      double* data;
 
    public:
-      // Width of rectangle
-      double width;
-      // Height of rectangle
-      double height;
+      // Constructor: allocates memory
+      DataArray(int size) {
+         n = size;
+         data = new double[n];
+         for (int i = 0; i < n; i++) {
+            data[i] = 0.0;
+         }
+         cout << "Allocated " << n << " doubles" << endl;
+      }
+
+      // Destructor: frees memory
+      ~DataArray() {
+         delete[] data;
+         cout << "Freed " << n << " doubles" << endl;
+      }
+
+      // Methods
+      int size() {return n;}
+      void set(int i, double value) {data[i] = value;}
+      double get(int i) {return data[i];}
 
 };
 
+// Main function
 int main() {
 
-   // Declare Rec1 of type Rectangle
-   Rectangle Rec1;
-   
-   // Rec1 specification
-   Rec1.height = 5.0;
-   Rec1.width = 6.0;
+   // Create object, the constructor is called here
+   DataArray arr(5);
 
-   // Declare variables
-   double area;
+   // Fill and print
+   for (int i = 0; i < arr.size(); i++) {
+      arr.set(i, i * i);
+   }
+   for (int i = 0; i < arr.size(); i++) {
+      cout << arr.get(i) << " ";
+   }
+   cout << endl;
 
-   // Compute area of Rec1
-   area = Rec1.height * Rec1.width;
-   cout << "Area of Rec1: " << area << endl;
-
+   // No delete needed: the destructor is called when main ends
    return 0;
 
 }
 ```
+* Compile and run! Look at the order of the messages.
 
 Your turn:
-* Add another rectangle, `Rec2`
+* Add the line `cout << arr.data[0] << endl;` in the `main`. What does the compiler say? Why?
+* Create a second object inside a pair of braces `{ DataArray tmp(3); }` in the middle of the `main`. When is its destructor called?
+* Add a method `mean()` that returns the mean value of the elements.
 
-You should get something like:
+Note: be careful not to copy objects of this class, e.g. `DataArray b = arr;`. Both objects would point to the same memory, and it would be freed twice.
+How to handle this properly (the "rule of three") is left for more advanced courses.
 
-```c++
-#include <iostream>
-using namespace std;
+### Exercise 1 - Rectangles on the heap
 
-class Rectangle {
+Write a C++ program that creates an array of rectangles with dynamic memory.
 
-   public:
-      // Width of rectangle
-      double width;
-      // Height of rectangle
-      double height;
+1. Create a class `Rectangle` with **private** members `width` and `height`.
 
-};
+2. Implement a default constructor `Rectangle()` that sets both dimensions to `1.0`, and a constructor `Rectangle(double w, double h)`.
 
-int main() {
+3. Implement the methods `set_dimensions(double w, double h)`, `area()` and `perimeter()`.
 
-   // Declare Rec1 and Rec2 of type Rectangle
-   Rectangle Rec1;
-   Rectangle Rec2;
+4. Add a destructor that prints `Rectangle destroyed` on screen.
 
-   // Rec1 specification
-   Rec1.height = 5.0;
-   Rec1.width = 6.0;
+5. Move the class to a header file `rectangle.hpp` and include it from `exercise1.cpp`.
 
-   // Rec2 specification
-   Rec2.height = 10.0;
-   Rec2.width = 12.0;
+6. In the `main`, ask the user for an integer `n` and create a dynamic array `Rectangle* recs = new Rectangle[n];`.
 
-   // Declare variables
-   double area;
+7. Give rectangle `i` the dimensions `(i + 1, 2 * (i + 1))`, print the area and perimeter of each one, and the total area.
 
-   // Compute area of Rec1
-   area = Rec1.height * Rec1.width;
-   cout << "Area of Rec1: " << area << endl;
+8. Free the memory with `delete[]`. How many times is the destructor called?
 
-   // Compute area of Rec2
-   area = Rec2.height * Rec2.width;
-   cout << "Area of Rec2: " << area << endl;
+Verify, for `n = 3`, a total area of `2 + 8 + 18 = 28`.
 
-   return 0;
+### Exercise 2 - A class for datasets
 
-}
-```
+Write a C++ program with a class that reads data from a file and computes simple statistics.
 
-Same as when we declare variables of the class rectangle, we can also declare functios, or "methods".
-* Let's make area a 'member function' of the class rectangle, so we can call `Rec1.area()`, for example:
+1. Copy the file `data_gravity.dat` from Chapter 6 into this folder. It contains `1000` measurements of the acceleration of gravity `g`.
 
-```c++
-class Rectangle {
+2. Create a class `Dataset` with private members `int n` and `double* data`.
 
-   public:
-      // Length of rectangle
-      double width;
-      // Height of rectangle
-      double height;
-      // Method computing area
-      double area() {return width*height;}
+3. Implement a constructor `Dataset(string filename, int size)` that allocates `data` with `new`, opens the file, checks it with `good()`, and reads the values.
 
-};
+4. Implement a destructor that frees the memory.
 
-```
+5. Implement the methods `mean()`, `std_dev()`, `minimum()` and `maximum()`. Use the standard deviation with `N - 1`, as in Chapter 6.
 
-Your turn:
-* Replace `area = Rec1.height * Rec1.width;` with `area = Rec1.area();` and see that it works.
-* Add a member function `perimeter` which returns the length of the perimeter.
+6. In the `main`, create a `Dataset` for `data_gravity.dat` and print all results.
 
-Join in:
-* We're going to look at another way of creating a member function. This is entirely equivalent.
-* Just like how we forward declared functions earlier, we can forward declare them here.
+7. Add the program to your `makefile`.
 
-```c++
-class Rectangle {
-
-   public:
-      // Length of rectangle
-      double width;
-      // Height of rectangle
-      double height;
-      // Method computing area
-      double area() {return width*height;}
-      // Method specifying dimensions
-      void set_dimensions (double,double);
-
-};
-
-void Rectangle::set_dimensions (double x, double y) {
-
-  width = x;
-  height = y;
-
-}
-```
-
-Your turn:
-* Replace `Rec1.height = 5.0;` and `Rec1.width = 6.0;` with a call to `Rec1.set_dimensions`
-* If you want to use `Rectangle` in lots of files, it's annoying to define it every time.
-
-Your turn:
-* Put the class declaration and `set_dimensions` definition in a header file, `rectangle.hpp`, and call it from `rectangles.cpp`
-
-For extra practice:
-* Create a class `complex_number`. Set up some functions for adding and multiplying them.
-
-### Inheritance
-
-```c++
-#include <iostream>
-using namespace std;
-
-class Rectangle {
-   public:
-      // Length of rectangle
-      double width;
-      // Height of rectangle
-      double height;
-      // Method computing area
-      double area() {return width * height;}
-      // Method specifying dimensions
-      void set_dimensions(double, double);
-};
-
-void Rectangle::set_dimensions(double x, double y) {
-    width = x;
-    height = y;
-}
-
-// Square class inherits from Rectangle
-class Square : public Rectangle {
-   public:
-      // Constructor that ensures width and height are equal
-      Square(double side) {set_dimensions(side, side);}
-};
-
-int main() {
-
-    // Declare Rec1 and Rec2 of type Rectangle
-    Rectangle Rec1;
-    Rectangle Rec2;
-    Square Sq1(4);  // Square with side length 4
-    double area;
-
-    // Rectangles specification
-    Rec1.set_dimensions(5, 6);
-    Rec2.set_dimensions(3, 4);
-
-    // Compute area of Rec1
-    area = Rec1.area();
-    cout << "Area of Rec1: " << area << endl;
-
-    // Compute area of Rec2
-    area = Rec2.area();
-    cout << "Area of Rec2: " << area << endl;
-
-    // Compute area of Sq1 (Square)
-    area = Sq1.area();
-    cout << "Area of Sq1: " << area << endl;
-
-    return 0;
-
-}
-```
-
-### Exercsie 1 - Matrix manipulation
-
-Write a C++ program that computes the scalar product using dynamic arrays.
-
-1. Build the precedent vectors `v` and `w` using dynamic arrays. Remember to allocate them using the operator `new` and delete them with `delete`.
-
-2. Create an array `s` as the sum of `v` and `w`.
-
-3. Print the elemnts of `s`.
-
-### Exercsie 2 - Scalar product
-
-Write a C++ program that computes the scalar product using dynamic arrays.
-
-1. Build the precedent vectors `v` and `w` using dynamic arrays. Remember to allocate them using the operator `new` and delete them with `delete`.
-
-2. Implement the scalar product between `v` and `w` and print the result.
-
-3. Create a vector `z` equal to `v` (same dimension and copy of the content) with `z[2] = 0`.
-
-4. Compute the normalization of `z`.
-
-5. Normalize `z` and print its values on the terminal.
-
-### Exercise 3 - Matrix-vector product
-
-Write a C++ program that compute a matrix-vector product.
-
-1. Create stack arrays for all objects, i.e. `x`, `M`, `v`, write the matrices that that compose `M` in two different arrays `A` e `B`.
-
-2. Compute `M` applying the matrix product between `A` and `B`.
-
-3. Compute the product `M * x`.
-
-3. Print the result and verify the solution `r = {34, 39, 7}`.
-
-### Exercise 4 - Scalar product, norm, transposed matrix
-
-Write a C++ program that computes the following algebra operations.
-
-1. Create a 2 1D arrays of type `double` with `v = {1, 2, 3, 4, 5}, w = {10, 2, 4, 3, 2}`. 
-Create a 2D array of type `double` with `M = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}`.
-
-2. Implement a function `scalar` of type `double` that computes the scalar product between 2 arrays.
-Test the function with `v` and `w` and print the result on screen.
-
-3. Implement a function `norm` of type `double` that computes the norm of an array using the function `scalar`. Test the implementation of`v` and print the result on screen.
-
-4. Implement a function `change` of type `void` that changes the values between 2 objects by reference.
-Apply this function to `M` (e.g. compute the transpose) and print the result on screen.
-
-
-### Exercise 5 - Data structure and complex numbers
-
-Write a C++ program where complex numbers are saved as data structure
-
-1. Create a data structure called `complex`. Inside this `struct` implement two members of type `double`,
-`real` for the real part, and `imag` for the imaginary one.
-
-2. Write a the function `main` and declare 2 variables of type `complex` called `a` and `b` respectively.
-
-3. Assign to `a` the complex number `7 + 2i`.
-
-4. Assign to `b` the value of `a`.
-
-5. Implement a function tha takes a `complex` and prints on terminal the real and imaginary part separated by a coma.
-
-6. Use the function above for printing the content of `a` and `b`.
-
-7. Implement a function `module` of type `double` that computes the module of a `complex`.
-Test the function directly on the main passing `a` as argument.
-
-8. Implement a function `sum` of type `complex` thakes as arguments 2 objects `complex` and returns a new `complex`
-where the real and imaginary parts correspond to those of the sum of the arguments.
-
-### Exercise 6 - Second order equations
-
-Write a program in C++ that solves a second order equation `a x^2 + b x + c = 0`
-for all discriminants (>, < e = 0) and where the variables `a`, `b` e `c` come assigned with `cin`.
-
-1. Ask the user to introduce 3 numbers of type `double` representing the coefficients.
-
-2. Compute the discriminant `D = b^2 - 4ac` using the function `std::pow`.
-
-3. Create a condition `if/else` corresponding to the 3 possible cases of the discriminant.
-
-4. Compute the solutions `x1` and `x2` using the quadratic formula for second order equations.
-Note that for `D < 0`, the function `std::sqrt()` operates in the real numbers, therefore its argument must be a positive number.
-Also in this case we will separe the computations of the real and imaginary part.
-
-Verify the implementation for the following coefficients:
-- `a = 2`, `b = 5`, `c = 2` -> solution `x1 = -0.5` e `x2 = -2`.
-- `a = 4`, `b = -4`, `c = 1` -> solutions`x1,2 = 0.5`.
-- `a = 1`, `b = 4`, `c = 5` -> solutions `x1 = -2 + i` e `x2 = -2 - i`.
-
-### Armadillo, c++ library for vectors and matrices
-
-[Armadillo](http://arma.sourceforge.net/) is a linear algebra library for C++ which uses syntax quite similar to that used in Matlab or Python (with NumPy). Setup is different for different operating systems but the instructions are pretty good.
-
-Here we are going to just include the library directly by downloading and linking to the library files. This doesn't take advantage of your computer's inbuilt fast linear algebra libraries, but it is enough for our purposes.
-
-Installation
-
-* Download the Armadillo zip file from this GitHub repository.
-* Extract it to the folder `armadillo-9.870.2` in your `cpp` folder.
-
-Join in:
-
-* New file: `armadillo_test.cpp`:
-
-```c++
-#include <iostream>
-#include <armadillo>
-
-using namespace std;
-using namespace arma;
-
-int main()
-{
-    arma_rng::set_seed_random();
-    mat A = randu<mat>(4,5);
-    mat B = randu<mat>(4,5);
-
-    cout << A*B.t() << endl;
-
-    return 0;
-}
-```
-
-Compile:
-* (On your own Mac/Linux machine) `c++ armadillo_test.cpp -o armadillo_test -I path_to_armadillo_include -llapack -lblas`
-* (On college machines or your own Windows machine) `g++ armadillo_test.cpp -o armadillo_test -I path_to_armadillo_include -llapack -lblas -static-libstdc++`
-
-* New file: `armadillo_equations.cpp`:
-
-Let's solve the system of equations
-* *x* + 5*z* = –1
-* 2*x* + *y* + 6z = 0
-* 3*x* + 4*y* = 1
-
-```c++
-#include <iostream>
-#include <armadillo>
-
-using namespace std;
-using namespace arma;
-
-int main()
-{
-    mat A = mat("1 0 5; 2 1 6; 3 4 0");
-    mat b = mat("-1; 0; 1");
-    mat x;
-
-    x = solve(A,b);
-
-    cout << x << endl;
-
-    return 0;
-}
-```
-
-Compile:
-* (On your own machine) `c++ armadillo_equations.cpp -o armadillo_equations -Ipath_to_armadillo_include -llapack -lblas`
-* (On college machines or your own Windows machine) `g++ armadillo_equations.cpp -o armadillo_equations -I path_to_armadillo_include -llapack -lblas -static-libstdc++`
-
-We should get the solution: *x* = 19, *y* = –14, *z* = –4.
-
-### Advanced - Rectilinear movement
-
-Write a C++ program that reads space and time coordinates of a falling particle from a file, computes the instant velocity for each measurement and the mean velocity, its standard deviation, the minimum and maximum values
-
-1. Download the data with:
-```bash
-wget https://github.com/ImperialCollegeLondon/RCDS-intro-cpp/blob/main/Chapter6/data_moto.dat
-```
-
-2. Read from the file the `N = 1000` (number of elements) points **(x y)** with the space (km) and times (h), and compute for each element the instant velocity. Save those values in an array of type `double`.
-
-3. Compute the mean velocity, the standard deviation and print the results on screen.
-
-4. Compute the minimum and maximum velocity, and print the results on screen.
-
-5. Verify the results.
-
-### Advanced - Estimate the mass of the Higgs boson
-
-Write a C++ program that reads from a file the distribution of invariant mass for the production channel of 4 leptons to Higgs, measured at the ATLAS detector, and determine the most frequent (most likely) value for the mass.
-
-La distribuzione in questione si presenta graficamente nel modo seguente:
-
-<img src = "images/higgs.png" width = "400">
-
-1. Download data with:
-```bash
-wget https://github.com/ImperialCollegeLondon/RCDS-intro-cpp/blob/main/Chapter6/data_higgs.dat
-```
-
-2. Read all `N = 10000` values of invariant mass and save the data in an array `mass`.
-
-3. Order the vector `mass` in increasing way using sort selection. (Control the algorithm printing on the values on screen)
-
-4. Extract the minimum and maximum values directly from `mass` (without loops or extra algorithms). Print the values on terminal.
-
-5. Build an array `bins` that contains upper and lower edge of an histogram that begins with the mimimum value of the mas and increases in steps of 5 GeV. Hiny: determine the number of bins needed and create a dynamic array for the binning.
-
-6. Build an array `freq` for the frequences of the histogram.
-
-7. Fill the histogram and print the values of the bins and frequence on screen.
-
-8. Determine the bin (lower-edge) of Higgs mass with highest frequence.
-
-### Advanced - Numerical integration
-
-Write a C++ program that computes the numerical integral of an analytical function usin the trapezoidal rule
-```
- /b
- |  f(x) dx =  d * Sum_{i=0,n-1} ( f(a + i * d) + f(a + (i + 1) * d) ) / 2
- /a
-```
-where `d = (b-a)/n`.
-
-1. Implement a function `gauss` of type `double` that replaces tha value of a normalized Gaussian centered in `mu = 0` and  `sigma = 1`:
-```
-gauss(x) = 1/(sqrt(2*pi)) * exp(-x*x/2)
-```
-
-2. Implement a function `integrate_gaussian` of type `double` that takes arguments `a`, `b` and `n` (steps),
-and computes the integral of `gauss` between `a` and `b`.
-
-3. Test the function for `(a,b) = (-10, 10)` and `(a,b) = (-1,1)`, for each configuration change `n = [10,100]`.
+Verify:
+- Mean ≈ `9.798` m/s²
+- Standard deviation ≈ `1.009` m/s²
+- Minimum ≈ `6.796` m/s², maximum ≈ `13.483` m/s²
