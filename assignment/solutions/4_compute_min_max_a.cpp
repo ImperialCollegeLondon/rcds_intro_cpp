@@ -1,5 +1,4 @@
-// RCDS introductoin to c++
-// Advanced - rectilinear movement
+// Exercise: Manipulate data from vector
 
 // Import libraries
 #include <iostream>
@@ -7,14 +6,13 @@
 #include <cmath>
 using namespace std;
 
-#define N 1000
-
 // Main function
 int main() {
 
   // Decalre variables;
+  #define N 1000
   double v[N];
-  double spazio, tempo;
+  double space, time;
 
   // Open datafile
   fstream f;
@@ -27,8 +25,8 @@ int main() {
 
   // Reading data
   for (int i = 0; i < N; i++) {
-    f >> spazio >> tempo;
-    v[i] = spazio / tempo;
+    f >> space >> time;
+    v[i] = space / time;
   }
   
   // Close fle
@@ -39,16 +37,16 @@ int main() {
   for (int i = 0; i < N; i++) {
     sum += v[i];
   }
-  double vmedia = sum / N;
-  cout << "Mean velocity = " << vmedia << endl;
+  double mean = sum / N;
+  cout << "Mean velocity = " << mean << endl;
 
   // Compute standard deviation
   double sum2 = 0;
   for (int i = 0; i < N; i++){
-    sum2 += pow(v[i] - vmedia, 2);
+    sum2 += pow(v[i] - mean, 2);
   }
-  double sigma = sqrt(sum2/(N-1));
-  cout << "Standard dev = " << sigma << endl;
+  double std = sqrt(sum2/(N-1));
+  cout << "Standard dev = " << std << endl;
 
   // Compute minumum velocity
   double vmin = v[0];
@@ -70,8 +68,8 @@ int main() {
 
   // Save results to file
   ofstream output("results_motion.txt");
-  output << "Mean velocity = " << vmedia << endl;
-  output << "Standard dev = " << sigma << endl;
+  output << "Mean velocity = " << mean << endl;
+  output << "Standard dev = " << std << endl;
   output << "Minimum velocity = " << vmin << endl;
   output << "Maximum velocity = " << vmax << endl;
   output.close();

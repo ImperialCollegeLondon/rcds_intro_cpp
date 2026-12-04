@@ -1,3 +1,6 @@
+// Exercise: Reverse string
+
+
 // Import libraries
 #include <iostream>
 #include <string>
@@ -5,17 +8,7 @@
 using namespace std;
 
 // Function reversing a string
-string reverse_string(const string& input) {
-
-    string reversed = "";
-
-    // Iterate over input and fill reversed
-    for (int i = input.length() - 1; i >= 0; i--) {
-        reversed += input[i];
-    }
-
-    return reversed;
-}
+string reverse_string(string input);
 
 // Main function
 int main() {
@@ -35,7 +28,7 @@ int main() {
     cout << "Reversed string: " << reversed << endl;
 
     // Append reversed string to existing file
-    ofstream file("greetings.txt", ios::app);
+    ofstream file("results_string.txt", ios::app);
     if (!file) {
         cout << "Error: Could not open file for appending.\n";
         return 1;
@@ -44,8 +37,21 @@ int main() {
     file << reversed << "\n";
     file.close();
     
-    cout << "\nReversed string appended to greetings.txt\n";
+    cout << "\nReversed string appended to results_string.txt\n";
 
     return 0;
     
+}
+
+// Function reversing a string
+string reverse_string(string input) {
+
+    string reversed = "";
+
+    // Iterate over input and fill reversed
+    for (int i = input.length() - 1; i >= 0; i--) {
+        reversed += input[i];
+    }
+
+    return reversed;
 }

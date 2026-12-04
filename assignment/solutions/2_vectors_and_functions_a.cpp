@@ -1,6 +1,10 @@
+// Inverse vector
+
+
 // Import libraries
 #include <iostream>
 #include <vector>
+#include <fstream>
 #include <chrono>
 using namespace std;
 using namespace std::chrono;
@@ -25,7 +29,6 @@ int main() {
 
     // Print vector elements
     cout << "\nOriginal vector "; print_vector(vec);
-    cout << "Size of vector: " << sizeof(vector<double>) << " bytes \n";
 
     // Measure time with chrono
     auto start = high_resolution_clock::now();
@@ -34,8 +37,17 @@ int main() {
 
     // Print result and computation time
     cout << "\nInverse vector: "; print_vector(inv_vec);
-    cout << "Size of inverse vector: " << sizeof(vector<double>) << " bytes \n";
     cout << "Computation time: " << duration_cast<nanoseconds>(end - start).count() << " nanoseconds\n";
+
+    // Save results to file
+    ofstream output("results_vectors.txt");
+    output << "Original vector: ";
+    for (int i = 0; i < n; i++) output << vec[i] << " ";
+    output << "\nInverse vector: ";
+    for (int i = 0; i < n; i++) output << inv_vec[i] << " ";
+    output << "\n";
+    output.close();
+    cout << "Results saved in results_vectors.txt" << endl;
 
     return 0;
 

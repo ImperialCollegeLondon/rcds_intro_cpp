@@ -1,15 +1,31 @@
-// Exercise: Compute mean value (input from file)
+// Exercise: Compute summary stats (with classes)
 
+// Import libraries
 #include <iostream>
 #include <fstream>
 using namespace std;
 
+// Class collecting measurements
+class Measurements {
+
+  public:
+    // Sum and number of values
+    double sum = 0.0;
+    double n = 0.0;
+    // Method adding a new value
+    void add(double x) {sum += x; n++;}
+    // Method computing the mean value
+    double mean() {return sum / n;}
+
+};
+
+// Main function
 int main() {
 
   // Declare variables
   fstream f;
   double num;
-  double sum = 0.0, n = 0.0; 
+  Measurements gravity;
 
   // Ope file
   f.open("../data/gravity_measurements.dat", ios::in);
@@ -25,14 +41,13 @@ int main() {
 
       f >> num;
       if (f.eof()) break;
-      sum += num;
-      n++;
+      gravity.add(num);
   }
   
   f.close();
 
   // Compute mean
-  double mean = sum / n;
+  double mean = gravity.mean();
   cout << "Mean = " << mean << endl;
 
   // Save results to file
